@@ -55,3 +55,23 @@ def summarize(records: list[ControlRecord]) -> dict:
         outcomes[record.category] = result["status"]
     return {"outcomes": outcomes, "universal_immunity": "not_established",
             "limitation": "Distinct hashes do not establish independent sources or authenticity."}
+
+
+def review_artifact(record: ControlRecord, artifact: bytes) -> dict:
+    """Check actual supplied bytes as well as metadata; do not assert provenance."""
+    import hashlib
+    import hmac
+
+    result = review(record)
+    if not isinstance(artifact, bytes):
+        raise TypeError("Artifact must be bytes")
+    if len(artifact) > 8 * 1024 * 1024:
+        raise ValueError("Artifact exceeds 8 MiB local review limit")
+    matches = hmac.compare_digest(hashlib.sha256(artifact).hexdigest(),
+                                  record.evidence_sha256)
+    result["digest_matches"] = matches
+    if not matches:
+        result["status"] = "inconclusive"
+    result["limitation"] = ("Digest matching checks byte consistency only; "
+                            "it does not establish authenticity, independence or security impact.")
+    return result
