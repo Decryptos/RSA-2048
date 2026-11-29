@@ -18,6 +18,7 @@ LABS = {
     "integrity": ("aes_integrity_lab.py",),
     "nonce": ("nonce_reuse_lab.py",),
     "aead": ("aead_validation_lab.py",),
+    "prng-assurance": ("prng_assurance.py",),
 }
 
 
@@ -59,11 +60,15 @@ def write_new(data):
 
 
 def decrypt_with_key():
+    from cryptography.exceptions import UnsupportedAlgorithm
     from cryptography.hazmat.primitives import serialization
     from decrypto_crypto import decrypt_oaep
     data = Path(input("Local private-key PEM path: ").strip()).expanduser().read_bytes()
     password = getpass.getpass("Key passphrase (blank for unencrypted key): ")
-    key = serialization.load_pem_private_key(data, password.encode() if password else None)
+    try:
+        key = serialization.load_pem_private_key(data, password.encode() if password else None)
+    except (ValueError, TypeError, UnsupportedAlgorithm):
+        raise ValueError("Invalid or unsupported private key or passphrase") from None
     ciphertext = Path(input("Ciphertext file path (raw binary): ").strip()).expanduser().read_bytes()
     plaintext = decrypt_oaep(key, ciphertext)
     print(f"OAEP-SHA256 decryption succeeded: {len(plaintext)} bytes. Label: empty.")
@@ -154,6 +159,7 @@ def menu():
         "13": ("AEAD empty-message and invalid-tag controls", lambda: run_lab("aead")),
         "14": ("Read methods and prerequisites", lambda: print((ROOT / "DECRYPTION_METHODS.md").read_text(encoding="utf-8"))),
         "15": ("Read verified research and implementation status", lambda: print((ROOT / "RESEARCH_STATUS.md").read_text(encoding="utf-8"))),
+        "16": ("Defensive PRNG assurance checks", lambda: run_lab("prng-assurance")),
     }
     print("DECRYPTO | Offline cryptography workbench")
     print("Use your own keys or explicitly authorised lab inputs. No network operations.")

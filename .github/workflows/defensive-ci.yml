@@ -1,0 +1,37 @@
+name: defensive-ci
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.11", "3.12"]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Validate syntax
+        run: |
+          python -m py_compile defensive_evidence.py
+          python -m py_compile prng_assurance.py
+
+      - name: Defensive regression tests
+        run: |
+          python -m unittest test_defensive_evidence test_prng_assurance test_assessment_governance test_dependency_inventory -v
+      - name: Install pinned lab dependencies
+        run: python -m pip install -r requirements-cloud.txt
+
+      - name: Fixed offline boundary controls
+        run: timeout --kill-after=5s 30s python -m unittest test_boundary_controls -v
