@@ -17,14 +17,27 @@ def classify(n, result):
     return "nontrivial_divisor_verified"
 
 
+def toy_decomposition_verdict(n, divisor):
+    """Classify fixed-size educational results, never search for factors."""
+    if type(n) is not int or not 2 <= n <= 65535:
+        raise ValueError("Only small laboratory fixtures")
+    if divisor is None:
+        return "prime_input" if isprime(n) else "inconclusive"
+    if type(divisor) is not int:
+        return "invalid_output"
+    if divisor in (1, n):
+        return "trivial"
+    if classify(n, divisor) != "nontrivial_divisor_verified":
+        return "invalid_output"
+    cofactor = n // divisor
+    if isprime(divisor) and isprime(cofactor):
+        return "complete_prime_pair"
+    return "partial_split"
+
+
 def toy_prime_pair_verified(n, divisor):
     """Verify complete decomposition only for tiny synthetic test fixtures."""
-    if type(n) is not int or not 2 <= n <= 65535:
-        raise ValueError("Only fixed small laboratory fixtures")
-    if classify(n, divisor) != "nontrivial_divisor_verified":
-        return False
-    cofactor = n // divisor
-    return divisor * cofactor == n and bool(isprime(divisor) and isprime(cofactor))
+    return toy_decomposition_verdict(n, divisor) == "complete_prime_pair"
 
 
 def stable_record(fixture, bits, outcome):
@@ -40,6 +53,23 @@ class BoundaryControls(unittest.TestCase):
         self.assertFalse(toy_prime_pair_verified(91, 8))
         with self.assertRaises(ValueError):
             toy_prime_pair_verified(2**2047, 2)
+
+    def test_toy_verdict_categories(self):
+        cases = ((15, 3, "complete_prime_pair"), (45, 9, "partial_split"),
+                 (105, 3, "partial_split"), (15, 0, "invalid_output"),
+                 (15, -3, "invalid_output"), (15, 3.0, "invalid_output"),
+                 (15, True, "invalid_output"), (15, 4, "invalid_output"),
+                 (15, 1, "trivial"), (15, 15, "trivial"),
+                 (97, None, "prime_input"), (15, None, "inconclusive"),
+                 (49, 7, "complete_prime_pair"))
+        for n, divisor, expected in cases:
+            with self.subTest(n=n, divisor=divisor):
+                self.assertEqual(toy_decomposition_verdict(n, divisor), expected)
+
+    def test_carmichael_numbers_are_not_prime_inputs(self):
+        for n in (561, 1105, 1729, 2465, 2821):
+            with self.subTest(n=n):
+                self.assertEqual(toy_decomposition_verdict(n, None), "inconclusive")
 
     def test_expired_cooperative_deadline(self):
         engine = load_engine()
