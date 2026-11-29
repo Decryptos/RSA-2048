@@ -9,7 +9,13 @@ interactive Decrypto workbench, and its existing offline laboratory modules.
   They are functional checks, **not** private-key recovery from an ordinary RSA-2048 key.
 - Only `GET /healthz` and `HEAD /healthz` return 200; this is **not** a
   remotely callable factorisation or decryption API.
-- Keep Railway service domains and TCP proxies **disabled**. Access labs over
+- The health server defaults to IPv4 loopback (`127.0.0.1`). If a container
+  readiness probe requires a non-loopback listener, explicitly set
+  `HEALTH_BIND_HOST=0.0.0.0` in the private service configuration. This is
+  not authentication; it listens on all IPv4 interfaces. Confirm the
+  readiness probe and network access controls before deployment.
+- Keep Railway service domains and TCP proxies **disabled**. The repository
+  cannot verify actual platform networking or deployment settings. Access labs over
   Railway's authenticated SSH facility:
   `python /app/decrypto.py`
   or `python /app/Main 3233 --seconds 2`.

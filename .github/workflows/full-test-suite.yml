@@ -4,10 +4,13 @@ on:
     branches:
       - main
       - fix/railway-rsa-runtime-20261126
+      - fix/crypto-input-and-health-hardening
   pull_request:
     branches:
       - main
   workflow_dispatch:
+permissions:
+  contents: read
 jobs:
   test:
     runs-on: ubuntu-latest
