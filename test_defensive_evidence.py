@@ -1,6 +1,6 @@
 import unittest
 from dataclasses import replace
-from defensive_evidence import ControlRecord, review, summarize
+from defensive_evidence import ControlRecord, review, summarize, review_artifact
 
 BASE = ControlRecord("alteration", "pass", True, True, "a" * 64, 0.1)
 
@@ -41,6 +41,26 @@ class EvidenceTests(unittest.TestCase):
         self.assertEqual(result["outcomes"]["disclosure"], "not_tested")
         self.assertEqual(result["universal_immunity"], "not_established")
 
+
+    def test_artifact_digest_match(self):
+        from hashlib import sha256
+        artifact = b"local defensive test record"
+        record = replace(BASE, evidence_sha256=sha256(artifact).hexdigest())
+        self.assertTrue(review_artifact(record, artifact)["digest_matches"])
+        self.assertEqual(review_artifact(record, artifact)["status"], "pass")
+
+    def test_artifact_digest_mismatch_is_inconclusive(self):
+        result = review_artifact(BASE, b"changed bytes")
+        self.assertFalse(result["digest_matches"])
+        self.assertEqual(result["status"], "inconclusive")
+
+    def test_artifact_requires_bytes(self):
+        with self.assertRaises(TypeError):
+            review_artifact(BASE, "not bytes")
+
+    def test_artifact_size_limit(self):
+        with self.assertRaises(ValueError):
+            review_artifact(BASE, b"x" * (8 * 1024 * 1024 + 1))
 
 if __name__ == "__main__":
     unittest.main()
