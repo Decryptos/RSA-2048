@@ -18,6 +18,7 @@ LABS = {
     "integrity": ("aes_integrity_lab.py",),
     "nonce": ("nonce_reuse_lab.py",),
     "aead": ("aead_validation_lab.py",),
+    "prng-assurance": ("prng_assurance.py",),
 }
 
 
@@ -154,6 +155,7 @@ def menu():
         "13": ("AEAD empty-message and invalid-tag controls", lambda: run_lab("aead")),
         "14": ("Read methods and prerequisites", lambda: print((ROOT / "DECRYPTION_METHODS.md").read_text(encoding="utf-8"))),
         "15": ("Read verified research and implementation status", lambda: print((ROOT / "RESEARCH_STATUS.md").read_text(encoding="utf-8"))),
+        "16": ("Defensive PRNG assurance checks", lambda: run_lab("prng-assurance")),
     }
     print("DECRYPTO | Offline cryptography workbench")
     print("Use your own keys or explicitly authorised lab inputs. No network operations.")
