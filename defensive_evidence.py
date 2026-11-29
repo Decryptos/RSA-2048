@@ -34,7 +34,7 @@ def review(record: ControlRecord) -> dict:
         raise ValueError("Invalid elapsed time")
     controls_passed = record.positive_control is True and record.negative_control is True
     status = record.observation if controls_passed and record.observation != "not_tested" else "inconclusive"
-    return {"category": record.category, "status": status,
+    return {"schema_version": 1, "category": record.category, "status": status,
             "evidence_sha256": record.evidence_sha256, "elapsed_s": record.elapsed_s,
             "controls_passed": controls_passed,
             "limitation": "Supplied evidence metadata is not independent verification or proof of impact."}
@@ -53,7 +53,7 @@ def summarize(records: list[ControlRecord]) -> dict:
         seen_categories.add(record.category)
         seen_digests.add(record.evidence_sha256)
         outcomes[record.category] = result["status"]
-    return {"outcomes": outcomes, "universal_immunity": "not_established",
+    return {"schema_version": 1, "outcomes": outcomes, "universal_immunity": "not_established",
             "limitation": "Distinct hashes do not establish independent sources or authenticity."}
 
 

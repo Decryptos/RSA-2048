@@ -1,5 +1,6 @@
 """Local RSA key/certificate parsing and genuine OAEP-SHA256 decryption."""
 from cryptography import x509
+from cryptography.exceptions import UnsupportedAlgorithm
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import rsa, padding
 
@@ -11,12 +12,12 @@ def parse_rsa_public(data):
     for loader in loaders:
         try:
             key = loader(data)
-        except ValueError:
+        except (ValueError, UnsupportedAlgorithm):
             continue
         if not isinstance(key, rsa.RSAPublicKey):
             raise ValueError("Expected an RSA public key or RSA certificate")
         return key
-    raise ValueError("Invalid PEM/DER RSA public key or X.509 certificate")
+    raise ValueError("Invalid or unsupported PEM/DER RSA public key or X.509 certificate") from None
 
 
 def oaep():

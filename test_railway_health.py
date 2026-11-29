@@ -11,6 +11,20 @@ import railway_health
 
 
 class CloudRuntimeTests(unittest.TestCase):
+    def test_health_address_defaults_to_loopback(self):
+        with patch.dict("os.environ", {}, clear=True):
+            self.assertEqual(railway_health.health_address(), ("127.0.0.1", 8080))
+
+    def test_explicit_container_bind(self):
+        with patch.dict("os.environ", {"HEALTH_BIND_HOST": "0.0.0.0", "PORT": "9000"}, clear=True):
+            self.assertEqual(railway_health.health_address(), ("0.0.0.0", 9000))
+
+    def test_invalid_health_address(self):
+        for env in ({"HEALTH_BIND_HOST": "example.com"}, {"PORT": "0"},
+                    {"PORT": "65536"}, {"PORT": "bad"}):
+            with patch.dict("os.environ", env, clear=True), self.assertRaises(ValueError):
+                railway_health.health_address()
+
     def test_full_runtime_selfcheck(self):
         result = railway_health.run_checks()
         self.assertEqual(result["status"], "ok")

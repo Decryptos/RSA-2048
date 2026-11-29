@@ -220,3 +220,7 @@ This project is intended for education, synthetic test cases, and controlled lab
 ## Reuse
 
 There is currently no license file in this repository. Ask the maintainer before reusing or redistributing the code.
+
+## Validation and responsible use
+
+See [validation guide](docs/validation.md), [security policy](SECURITY.md), [contributing guide](CONTRIBUTING.md), and [evidence-review governance](ASSESSMENT_GOVERNANCE.md). The dependency inventory does not run external engines. Laboratory results are not proof of general RSA security or breakage.

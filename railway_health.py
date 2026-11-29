@@ -69,14 +69,22 @@ class HealthHandler(BaseHTTPRequestHandler):
         pass  # Do not log untrusted paths or request metadata.
 
 
-def main():
-    status = run_checks()  # Crash loudly rather than falsely appearing healthy.
+def health_address():
+    host = os.environ.get("HEALTH_BIND_HOST", "127.0.0.1")
+    if host not in ("127.0.0.1", "0.0.0.0"):
+        raise ValueError("HEALTH_BIND_HOST must be 127.0.0.1 or 0.0.0.0")
     port = int(os.environ.get("PORT", "8080"))
     if not 1 <= port <= 65535:
         raise ValueError("Invalid PORT")
+    return host, port
+
+
+def main():
+    status = run_checks()  # Crash loudly rather than falsely appearing healthy.
+    address = health_address()
     print("Decrypto RSA local checks passed: factorisation, OAEP, tamper rejection.", flush=True)
     print("Private health service ready; no crypto API or automated scanning enabled.", flush=True)
-    server = HTTPServer(("0.0.0.0", port), HealthHandler)
+    server = HTTPServer(address, HealthHandler)
     try:
         server.serve_forever()
     finally:

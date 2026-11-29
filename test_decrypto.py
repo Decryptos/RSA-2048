@@ -24,6 +24,16 @@ class InteractiveTests(unittest.TestCase):
         text = self.run_menu(["2", "", "3233", "17", "3763", "1", "1", "2790", "0"])
         self.assertIn("Verified plaintext integer: 65", text)
 
+    def test_unsupported_private_key_returns_to_menu_without_diagnostic(self):
+        from cryptography.exceptions import UnsupportedAlgorithm
+        with patch("pathlib.Path.read_bytes", return_value=b"test"), \
+             patch("decrypto.getpass.getpass", return_value=""), \
+             patch("cryptography.hazmat.primitives.serialization.load_pem_private_key",
+                   side_effect=UnsupportedAlgorithm("sensitive diagnostic")):
+            output = self.run_menu(["3", "test.pem", "0"])
+        self.assertIn("Operation failed: Invalid or unsupported private key or passphrase", output)
+        self.assertNotIn("sensitive diagnostic", output)
+
     def test_bad_budget_returns_to_menu(self):
         self.assertIn("Operation failed", self.run_menu(["1", "3233", "nan", "0"]))
 

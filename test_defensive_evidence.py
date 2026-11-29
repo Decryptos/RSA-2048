@@ -6,6 +6,11 @@ BASE = ControlRecord("alteration", "pass", True, True, "a" * 64, 0.1)
 
 
 class EvidenceTests(unittest.TestCase):
+    def test_versioned_report_schema(self):
+        self.assertEqual(review(BASE)["schema_version"], 1)
+        self.assertEqual(summarize([BASE])["schema_version"], 1)
+        self.assertEqual(review_artifact(BASE, b"test")["schema_version"], 1)
+
     def test_passing_controls(self):
         self.assertEqual(review(BASE)["status"], "pass")
 
