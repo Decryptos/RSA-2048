@@ -5,3 +5,9 @@
 /rsa2048-lab-message.txt
 /rsa2048-lab-ciphertext.bin
 /rsa2048-lab-decrypted.txt
+
+# Local engagement material (keep outside repository)
+[Aa][Uu][Tt][Hh][Oo][Rr][Ii][Zz][Aa][Tt][Ii][Oo][Nn]*.json
+!AUTHORIZATION.template.json
+reports/
+audit.jsonl

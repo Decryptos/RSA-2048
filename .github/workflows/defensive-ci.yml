@@ -29,4 +29,4 @@ jobs:
 
       - name: Defensive regression tests
         run: |
-          python -m unittest test_defensive_evidence test_prng_assurance -v
+          python -m unittest test_defensive_evidence test_prng_assurance test_assessment_governance -v
