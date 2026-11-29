@@ -30,3 +30,8 @@ jobs:
       - name: Defensive regression tests
         run: |
           python -m unittest test_defensive_evidence test_prng_assurance test_assessment_governance -v
+      - name: Install pinned lab dependencies
+        run: python -m pip install -r requirements-cloud.txt
+
+      - name: Fixed offline boundary controls
+        run: python -m unittest test_boundary_controls -v
