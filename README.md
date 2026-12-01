@@ -19,6 +19,19 @@ For shared-prime recovery, the optional peer input accepts a local RSA public
 key or X.509 certificate in PEM/DER format, or a decimal modulus. A shared-prime
 match requires two distinct moduli with a nontrivial common factor.
 
+For an offline report across a small set of public keys, run:
+
+```sh
+python rsa_local_assessment.py public.pem --peer peer1.pem --peer peer2.pem --seconds 5
+```
+
+This compares up to 32 locally supplied peer keys, screens for the ROCA
+fingerprint and invokes the existing bounded recovery pipeline. The JSON report
+omits private factors and plainly lists unassessed conditions. A duplicate
+modulus is distinguished from a nontrivial common factor. A screen or failed
+recovery is not a proof of security; a recovery depends on an applicable
+weakness. The time budget covers recovery, not key parsing or peer comparisons.
+
 Run a single lab with `python decrypto.py --lab nonce` or `--lab oaep`.
 See [DECRYPTION_METHODS.md](DECRYPTION_METHODS.md) for the algorithm map and
 [RESEARCH_STATUS.md](RESEARCH_STATUS.md) for research prerequisites and implementation gaps.
