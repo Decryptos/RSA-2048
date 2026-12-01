@@ -24,6 +24,30 @@ class InteractiveTests(unittest.TestCase):
         text = self.run_menu(["2", "", "3233", "17", "3763", "1", "1", "2790", "0"])
         self.assertIn("Verified plaintext integer: 65", text)
 
+    def test_peer_modulus_accepts_decimal_and_validates_range(self):
+        self.assertIsNone(decrypto.peer_modulus(""))
+        self.assertEqual(decrypto.peer_modulus("3763"), 3763)
+        with self.assertRaises(ValueError):
+            decrypto.peer_modulus("3")
+
+    def test_recovery_from_two_local_pems_with_shared_prime(self):
+        import tempfile
+        from pathlib import Path
+        from cryptography.hazmat.primitives import serialization
+        from cryptography.hazmat.primitives.asymmetric import rsa
+        first = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+        other = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+        peer_n = first.private_numbers().p * other.private_numbers().q
+        peer = rsa.RSAPublicNumbers(65537, peer_n).public_key()
+        with tempfile.TemporaryDirectory() as directory:
+            first_path, peer_path = Path(directory) / "first.pem", Path(directory) / "peer.pem"
+            for path, key in ((first_path, first.public_key()), (peer_path, peer)):
+                path.write_bytes(key.public_bytes(serialization.Encoding.PEM,
+                                                 serialization.PublicFormat.SubjectPublicKeyInfo))
+            text = self.run_menu(["2", str(first_path), str(peer_path), "10", "", "0"])
+        self.assertIn("Result: recovered | Method: shared prime GCD", text)
+        self.assertIn('"status": "recovered"', text)
+
     def test_unsupported_private_key_returns_to_menu_without_diagnostic(self):
         from cryptography.exceptions import UnsupportedAlgorithm
         with patch("pathlib.Path.read_bytes", return_value=b"test"), \

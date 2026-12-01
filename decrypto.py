@@ -89,6 +89,20 @@ def inspect_key():
     print("A fingerprint match needs confirmation with the vendor's official detector; no ROCA factoring is performed.")
 
 
+def peer_modulus(value):
+    """Accept a decimal modulus or a local RSA public key/certificate."""
+    if not value:
+        return None
+    if value.isdecimal():
+        peer_n = int(value)
+    else:
+        from decrypto_crypto import parse_rsa_public
+        peer_n = parse_rsa_public(Path(value).expanduser().read_bytes()).public_numbers().n
+    if peer_n < 4 or peer_n.bit_length() > 8192:
+        raise ValueError("Peer modulus must be >=4 and <=8192 bits")
+    return peer_n
+
+
 def recovery():
     from rsa_recovery import recover, evidence_record
     path = input("Public key/certificate path, or blank to enter decimal n/e: ").strip()
@@ -99,10 +113,8 @@ def recovery():
     else:
         n = integer("RSA modulus n [3233]: ", 3233)
         e = integer("Public exponent e [17]: ", 17)
-    peer = input("Optional peer modulus for shared-prime GCD (decimal, blank skips): ").strip()
-    peer_n = int(peer) if peer else None
-    if peer_n is not None and (peer_n < 4 or peer_n.bit_length() > 8192):
-        raise ValueError("Peer modulus must be >=4 and <=8192 bits")
+    peer = input("Optional peer RSA public key/certificate path or decimal modulus (blank skips): ").strip()
+    peer_n = peer_modulus(peer)
     seconds = budget()
     start = time.monotonic()
     result = recover(n, e, seconds, peer_n)
