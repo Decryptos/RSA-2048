@@ -4,9 +4,11 @@ import argparse
 import getpass
 import json
 import math
+import os
 from pathlib import Path
 import subprocess
 import sys
+import time
 
 ROOT = Path(__file__).resolve().parent
 LABS = {
@@ -54,9 +56,10 @@ def run_lab(name):
 def write_new(data):
     path = input("New output file path (blank cancels): ").strip()
     if path:
-        with Path(path).expanduser().open("xb") as output:
+        fd = os.open(Path(path).expanduser(), os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        with os.fdopen(fd, "wb") as output:
             output.write(data)
-        print("Saved:", path)
+        print("Saved sensitive output:", path, "(owner-only permissions requested where supported)")
 
 
 def decrypt_with_key():
@@ -87,7 +90,7 @@ def inspect_key():
 
 
 def recovery():
-    from rsa_recovery import recover
+    from rsa_recovery import recover, evidence_record
     path = input("Public key/certificate path, or blank to enter decimal n/e: ").strip()
     if path:
         from decrypto_crypto import parse_rsa_public
@@ -100,7 +103,11 @@ def recovery():
     peer_n = int(peer) if peer else None
     if peer_n is not None and (peer_n < 4 or peer_n.bit_length() > 8192):
         raise ValueError("Peer modulus must be >=4 and <=8192 bits")
-    result = recover(n, e, budget(), peer_n)
+    seconds = budget()
+    start = time.monotonic()
+    result = recover(n, e, seconds, peer_n)
+    record = evidence_record(n, e, seconds, result, time.monotonic() - start, peer_n)
+    print("Evidence (no private factors):", json.dumps(record, sort_keys=True))
     print("Result:", result["status"], "| Method:", result["method"])
     if result["status"] != "recovered":
         print(result["reason"], "A miss is inconclusive.")
