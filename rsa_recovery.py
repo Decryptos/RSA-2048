@@ -76,26 +76,39 @@ def recover(n, e, seconds=5, peer_n=None):
     if n.bit_length() > 8192 or not 1 < e < n or not math.isfinite(seconds) or not 0 < seconds <= 60:
         raise ValueError("Require <=8192-bit n, 1 < e < n and 0 < seconds <= 60")
     deadline = time.monotonic() + seconds
+    attempts = []
     try:
-        return _recover(n, e, deadline, peer_n, engine)
+        result = _recover(n, e, deadline, peer_n, engine, attempts)
     except (TimeoutError, engine.FactorisationTimeout):
-        return {"status": "inconclusive", "method": "recovery", "reason": "budget exhausted"}
+        result = {"status": "inconclusive", "method": attempts[-1]["method"] if attempts else "recovery", "reason": "budget exhausted"}
+        if attempts and attempts[-1]["outcome"] == "started":
+            attempts[-1]["outcome"] = "budget exhausted"
+    result["attempts"] = attempts
+    return result
 
 
-def _recover(n, e, deadline, peer_n, engine):
+def _recover(n, e, deadline, peer_n, engine, attempts):
     engine.check_deadline(deadline)
-    parts = shared_factor(n, peer_n) if peer_n is not None else None
+    parts = None
+    if peer_n is not None:
+        attempts.append({"method": "shared prime GCD", "outcome": "started"})
+        parts = shared_factor(n, peer_n)
+        attempts[-1]["outcome"] = "candidate" if parts is not None else "no candidate"
     engine.check_deadline(deadline)
     method = "shared prime GCD"
     if parts is None:
+        attempts.append({"method": "Wiener continued fractions", "outcome": "started"})
         parts, method = wiener(n, e, deadline=deadline), "Wiener continued fractions"
+        attempts[-1]["outcome"] = "candidate" if parts is not None else "no candidate"
     if parts is None:
         method = "bounded factorisation"
         engine.check_deadline(deadline)
         remaining = deadline - time.monotonic()
         if remaining <= 0:
             raise TimeoutError("recovery budget exhausted")
+        attempts.append({"method": method, "outcome": "started"})
         parts = engine.factor(n, seconds=remaining, max_bits=8192)
+        attempts[-1]["outcome"] = "candidate"
     if len(parts) != 2 or parts[0] == parts[1] or math.prod(parts) != n:
         return {"status": "inconclusive", "method": method, "reason": "not two distinct prime factors"}
     if not all(engine.is_probable_prime(p, deadline=deadline) for p in parts):
@@ -119,6 +132,6 @@ def evidence_record(n, e, seconds, result, elapsed, peer_n=None):
     return {"schema_version": 1, "input_sha256_decimal_n": fingerprint(n),
             "public_exponent": e, "peer_sha256_decimal_n": fingerprint(peer_n) if peer_n is not None else None,
             "budget_seconds": seconds, "elapsed_seconds": elapsed,
-            "status": result["status"], "method": result["method"],
+            "status": result["status"], "method": result["method"], "attempts": result.get("attempts", []),
             "reason": result.get("reason"),
             "verification": "two distinct probable primes, product and public/private round trips checked" if result["status"] == "recovered" else "not established"}
