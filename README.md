@@ -15,6 +15,9 @@ parsing, and the existing RSA/AES labs. New AES-CTR/ChaCha20 nonce-reuse labs ha
 fresh-nonce controls. AES-GCM/ChaCha20-Poly1305 controls cover empty messages,
 modified tags and incorrect associated data. Certificate parsing is not trust validation.
 Private factors stay in memory; output files are created without overwriting existing files.
+For shared-prime recovery, the optional peer input accepts a local RSA public
+key or X.509 certificate in PEM/DER format, or a decimal modulus. A shared-prime
+match requires two distinct moduli with a nontrivial common factor.
 
 Run a single lab with `python decrypto.py --lab nonce` or `--lab oaep`.
 See [DECRYPTION_METHODS.md](DECRYPTION_METHODS.md) for the algorithm map and
@@ -24,7 +27,7 @@ that CLI not decrypting do not apply to the new workbench.
 
 An offline Python laboratory implementation of classical integer-factorisation methods for learning and controlled exercises with arbitrary-precision integers. It implements the algorithms directly; it is not a simulator.
 
-> **Educational use only.** This code could be misused to attempt recovery of weak RSA private keys. Use it only with synthetic examples or data you are explicitly authorized to assess. Factoring a weak RSA modulus may expose encrypted data or enable forged signatures. The local OAEP exercise decrypts with the lab private key; the factorisation CLI does not decrypt messages or recover a normal RSA-2048 private key.
+Use data you own or are explicitly authorised to assess. Factoring a weak RSA modulus may expose encrypted data or enable forged signatures. The local OAEP exercise decrypts with the lab private key; the factorisation CLI does not decrypt messages or recover a normal RSA-2048 private key.
 
 ## What it does
 
