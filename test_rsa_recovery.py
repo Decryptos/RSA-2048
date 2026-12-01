@@ -7,6 +7,34 @@ from rsa_recovery import recover, wiener, shared_factor, roca_fingerprint, evide
 
 
 class RecoveryTests(unittest.TestCase):
+    def test_shared_prime_short_circuits_other_methods(self):
+        from factor_engine import load_engine
+        with patch("rsa_recovery.wiener", side_effect=AssertionError("Wiener should not run")), \
+             patch.object(load_engine(), "factor", side_effect=AssertionError("factor should not run")):
+            result = recover(3233, 17, 1, peer_n=53 * 71)
+        self.assertEqual(result["status"], "recovered")
+        self.assertEqual(result["attempts"], [{"method": "shared prime GCD", "outcome": "candidate"}])
+
+    def test_wiener_follows_shared_prime_miss(self):
+        from factor_engine import load_engine
+        p, q, d = 1009, 1013, 5
+        e = pow(d, -1, (p - 1) * (q - 1))
+        with patch.object(load_engine(), "factor", side_effect=AssertionError("factor should not run")):
+            result = recover(p * q, e, 1, peer_n=53 * 71)
+        self.assertEqual(result["status"], "recovered")
+        self.assertEqual([a["outcome"] for a in result["attempts"]], ["no candidate", "candidate"])
+        self.assertEqual(result["method"], "Wiener continued fractions")
+
+    def test_factorisation_follows_other_misses(self):
+        result = recover(3233, 17, 1, peer_n=67 * 71)
+        self.assertEqual(result["status"], "recovered")
+        self.assertEqual([a["method"] for a in result["attempts"]],
+                         ["shared prime GCD", "Wiener continued fractions", "bounded factorisation"])
+        self.assertEqual([a["outcome"] for a in result["attempts"]],
+                         ["no candidate", "no candidate", "candidate"])
+        record = evidence_record(3233, 17, 1, result, 0.01, 67 * 71)
+        self.assertEqual(record["attempts"], result["attempts"])
+
     @unittest.skipUnless(os.name == "posix", "POSIX mode bits required")
     def test_sensitive_output_is_private_and_no_overwrite(self):
         from decrypto import write_new

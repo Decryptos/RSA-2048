@@ -1,5 +1,18 @@
 # Research status - reviewed 25 November 2026
 
+## Recovery method coordination
+
+When a peer modulus is supplied, recovery first tries shared-prime GCD, then
+Wiener if no factor candidate was found, then bounded factorisation. Without a
+peer, GCD is skipped. The first candidate is independently checked before a
+key is reported recovered. Evidence lists attempted stages and whether each
+found a candidate; a candidate alone is not a verified recovery. The stages
+share a cooperative time budget. Within bounded factorisation, Fermat,
+Pollard p-1, ECM and Pollard-Brent run sequentially, so earlier work can use
+the remaining budget before later methods run. Independent fixed demonstrations
+of CRT faults, raw RSA oracles and nonce reuse have different inputs and are
+not part of this automatic recovery pipeline.
+
 ## End-to-end recovery control
 
 `python -m unittest -v test_recovery_end_to_end` generates disposable local
