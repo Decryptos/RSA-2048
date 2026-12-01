@@ -569,6 +569,39 @@ def siqs_divisor(n, deadline, seed=7):
     return None
 
 
+def _find_divisor(n, deadline, rng, fermat_steps, pm1_bound, ecm_bound,
+                  ecm_curves, seed, siqs):
+    """Share the remaining cooperative budget among enabled methods."""
+    methods = []
+    if fermat_steps:
+        methods.append(lambda end: fermat_factor(n, fermat_steps, end))
+    if pm1_bound >= 2:
+        methods.append(lambda end: pollard_pm1(n, pm1_bound, end))
+    if ecm_bound >= 2 and ecm_curves:
+        methods.append(lambda end: ecm_stage1(n, ecm_bound, ecm_curves, end, rng))
+    if siqs and n.bit_length() <= 128:
+        methods.append(lambda end: siqs_divisor(n, end, seed if seed is not None else 7))
+    methods.append(lambda end: pollard_brent(n, end, rng))
+    for index, method in enumerate(methods):
+        check_deadline(deadline)
+        now = time.monotonic()
+        remaining = deadline - now
+        if remaining <= 0:
+            raise FactorisationTimeout("Factorisation time budget exhausted")
+        stage_deadline = deadline if index == len(methods) - 1 else now + remaining / (len(methods) - index)
+        try:
+            divisor = method(stage_deadline)
+        except FactorisationTimeout:
+            check_deadline(deadline)
+            continue
+        check_deadline(deadline)
+        if divisor is not None:
+            if not 1 < divisor < n or n % divisor:
+                raise RuntimeError("Factorisation algorithm returned an invalid divisor")
+            return divisor
+    raise FactorisationTimeout("Factorisation time budget exhausted")
+
+
 def factor(n, seconds=10.0, max_bits=2056, pm1_bound=10000,
 
            fermat_steps=10000, ecm_bound=200, ecm_curves=5, seed=None, siqs=False):
@@ -661,15 +694,8 @@ def factor(n, seconds=10.0, max_bits=2056, pm1_bound=10000,
 
 
 
-        divisor = (fermat_factor(value, fermat_steps, deadline)
-
-                   or pollard_pm1(value, pm1_bound, deadline)
-
-                   or ecm_stage1(value, ecm_bound, ecm_curves, deadline, rng)
-
-                   or (siqs_divisor(value, deadline, seed if seed is not None else 7) if siqs else None)
-
-                   or pollard_brent(value, deadline, rng))
+        divisor = _find_divisor(value, deadline, rng, fermat_steps, pm1_bound,
+                                ecm_bound, ecm_curves, seed, siqs)
 
         if not 1 < divisor < value or value % divisor:
 

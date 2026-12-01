@@ -6,7 +6,9 @@ import random
 import sys
 import time
 import unittest
+from unittest.mock import patch
 from pathlib import Path
+import factorisation_engine as engine
 
 main_path = Path(__file__).with_name("Main")
 loader = importlib.machinery.SourceFileLoader("factorisation_main", str(main_path))
@@ -34,6 +36,27 @@ class Synthetic2048BitBoundaryTests(unittest.TestCase):
 
 
 class FactorFindingMethodTests(unittest.TestCase):
+    def test_later_method_runs_when_fermat_slice_expires(self):
+        number = 101 * 227
+        with patch.object(engine, "fermat_factor", side_effect=engine.FactorisationTimeout), \
+             patch.object(engine, "pollard_pm1", return_value=101) as pm1:
+            self.assertEqual(engine.factor(number, seconds=2), [101, 227])
+            pm1.assert_called_once()
+
+    def test_invalid_method_output_is_never_accepted(self):
+        with patch.object(engine, "fermat_factor", return_value=13):
+            with self.assertRaisesRegex(RuntimeError, "invalid divisor"):
+                engine.factor(101 * 227, seconds=2)
+
+    def test_disabled_methods_are_skipped(self):
+        with patch.object(engine, "fermat_factor", side_effect=AssertionError), \
+             patch.object(engine, "pollard_pm1", side_effect=AssertionError), \
+             patch.object(engine, "ecm_stage1", side_effect=AssertionError), \
+             patch.object(engine, "pollard_brent", return_value=101) as brent:
+            self.assertEqual(engine.factor(101 * 227, seconds=2, fermat_steps=0,
+                                           pm1_bound=0, ecm_bound=0), [101, 227])
+            brent.assert_called_once()
+
     def assert_nontrivial_factor(self, number, divisor):
         self.assertIsNotNone(divisor)
         self.assertGreater(divisor, 1)

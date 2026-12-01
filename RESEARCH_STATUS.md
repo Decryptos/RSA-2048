@@ -7,9 +7,13 @@ Wiener if no factor candidate was found, then bounded factorisation. Without a
 peer, GCD is skipped. The first candidate is independently checked before a
 key is reported recovered. Evidence lists attempted stages and whether each
 found a candidate; a candidate alone is not a verified recovery. The stages
-share a cooperative time budget. Within bounded factorisation, Fermat,
-Pollard p-1, ECM and Pollard-Brent run sequentially, so earlier work can use
-the remaining budget before later methods run. Independent fixed demonstrations
+share a cooperative time budget. Within bounded factorisation, the remaining
+time is divided among the enabled Fermat, Pollard p-1, ECM, optional SIQS,
+and Pollard-Brent stages; unused time is redistributed to later stages. Slices
+are cooperative, so a single operation can overrun, and preprocessing or
+previous factor splits can still leave no time for a stage. Slicing may reduce
+the chance of a single method finishing compared with giving it the full budget.
+Independent fixed demonstrations
 of CRT faults, raw RSA oracles and nonce reuse have different inputs and are
 not part of this automatic recovery pipeline.
 
