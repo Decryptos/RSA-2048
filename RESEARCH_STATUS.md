@@ -1,5 +1,18 @@
 # Research status - reviewed 25 November 2026
 
+## End-to-end recovery control
+
+`python -m unittest -v test_recovery_end_to_end` generates disposable local
+2048-bit keys, constructs a public peer modulus with an intentionally shared
+prime, and then starts recovery from the first key's public PEM and the peer
+modulus. It verifies both recovered factors against the original, reconstructs
+the private key, decrypts an OAEP-SHA256 ciphertext, and verifies a PSS-SHA256
+signature with the original public key. No private key is read from a PEM or
+written to disk. The deliberately shared prime is essential to this positive
+control; this is not a general RSA-2048 factoring result. A separate normally
+generated key is expected to remain inconclusive within a short budget; that
+negative control does not prove the key secure.
+
 Recovery uses a shared cooperative deadline for shared-factor, Wiener,
 factorisation and primality checks. The deadline is checked between operations;
 it is not a hard process-level timeout and individual arithmetic operations can
