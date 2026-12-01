@@ -1,5 +1,7 @@
 """Verified offline weak-RSA recovery. No remote oracle or general RSA break."""
 import math
+import hashlib
+import time
 
 
 def factors_from_phi(n, phi):
@@ -14,7 +16,7 @@ def factors_from_phi(n, phi):
     return (p, q) if p > 1 and q > 1 and p != q and p * q == n else None
 
 
-def wiener(n, e):
+def wiener(n, e, *, deadline=None):
     """Continued-fraction small-d attack; NOT the N^0.287 lattice attack.
 
     Returns factors only after exact product verification. A miss is inconclusive.
@@ -24,6 +26,8 @@ def wiener(n, e):
     numerator, denominator = e, n
     h0, h1, k0, k1 = 0, 1, 1, 0
     while denominator:
+        if deadline is not None and time.monotonic() >= deadline:
+            raise TimeoutError("recovery budget exhausted")
         a, remainder = divmod(numerator, denominator)
         numerator, denominator = denominator, remainder
         h0, h1 = h1, a * h1 + h0
@@ -71,19 +75,30 @@ def recover(n, e, seconds=5, peer_n=None):
     engine = load_engine()
     if n.bit_length() > 8192 or not 1 < e < n or not math.isfinite(seconds) or not 0 < seconds <= 60:
         raise ValueError("Require <=8192-bit n, 1 < e < n and 0 < seconds <= 60")
+    deadline = time.monotonic() + seconds
+    try:
+        return _recover(n, e, deadline, peer_n, engine)
+    except (TimeoutError, engine.FactorisationTimeout):
+        return {"status": "inconclusive", "method": "recovery", "reason": "budget exhausted"}
+
+
+def _recover(n, e, deadline, peer_n, engine):
+    engine.check_deadline(deadline)
     parts = shared_factor(n, peer_n) if peer_n is not None else None
+    engine.check_deadline(deadline)
     method = "shared prime GCD"
     if parts is None:
-        parts, method = wiener(n, e), "Wiener continued fractions"
+        parts, method = wiener(n, e, deadline=deadline), "Wiener continued fractions"
     if parts is None:
         method = "bounded factorisation"
-        try:
-            parts = engine.factor(n, seconds=seconds, max_bits=8192)
-        except engine.FactorisationTimeout:
-            return {"status": "inconclusive", "method": method, "reason": "budget exhausted"}
+        engine.check_deadline(deadline)
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise TimeoutError("recovery budget exhausted")
+        parts = engine.factor(n, seconds=remaining, max_bits=8192)
     if len(parts) != 2 or parts[0] == parts[1] or math.prod(parts) != n:
         return {"status": "inconclusive", "method": method, "reason": "not two distinct prime factors"}
-    if not all(engine.is_probable_prime(p) for p in parts):
+    if not all(engine.is_probable_prime(p, deadline=deadline) for p in parts):
         return {"status": "inconclusive", "method": method, "reason": "primality check failed"}
     p, q = sorted(parts, reverse=True)
     lam = math.lcm(p - 1, q - 1)
@@ -93,4 +108,17 @@ def recover(n, e, seconds=5, peer_n=None):
     # Validate public/private operation on several representatives.
     if not all(pow(pow(m, e, n), d, n) == m for m in (0, 1, 2, n - 1)):
         raise ValueError("Recovered key failed round-trip verification")
+    engine.check_deadline(deadline)
     return {"status": "recovered", "method": method, "p": p, "q": q, "d": d, "n": n, "e": e}
+
+
+def evidence_record(n, e, seconds, result, elapsed, peer_n=None):
+    """Return shareable metadata without factors, private exponents or plaintext."""
+    def fingerprint(value):
+        return hashlib.sha256(str(value).encode("ascii")).hexdigest()
+    return {"schema_version": 1, "input_sha256_decimal_n": fingerprint(n),
+            "public_exponent": e, "peer_sha256_decimal_n": fingerprint(peer_n) if peer_n is not None else None,
+            "budget_seconds": seconds, "elapsed_seconds": elapsed,
+            "status": result["status"], "method": result["method"],
+            "reason": result.get("reason"),
+            "verification": "two distinct probable primes, product and public/private round trips checked" if result["status"] == "recovered" else "not established"}

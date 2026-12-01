@@ -1,5 +1,15 @@
 # Research status - reviewed 25 November 2026
 
+Recovery uses a shared cooperative deadline for shared-factor, Wiener,
+factorisation and primality checks. The deadline is checked between operations;
+it is not a hard process-level timeout and individual arithmetic operations can
+overrun it. The workbench prints a versioned evidence record containing public
+input fingerprints, parameters, elapsed time, outcome and verification summary;
+it does not include private factors or plaintext. Fingerprints are SHA-256 of
+the ASCII decimal modulus, not proof of provenance. Output files containing
+plaintext are created exclusively with owner-only permissions requested where
+the platform supports them.
+
 Implementation status is explicit. Published research results are not claims that
 this repository reproduces the experiments or breaks ordinary RSA-2048.
 
