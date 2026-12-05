@@ -20,6 +20,26 @@ class TestPRNGAssurance(unittest.TestCase):
     def test_comment_is_not_code(self):
         self.assertEqual(source_policy("# import random"), [])
 
+    def test_aliased_seed_function(self):
+        self.assertIn("explicit_noncryptographic_seed",
+                      source_policy("from random import seed as s\ns(1)"))
+
+    def test_seeded_constructor(self):
+        self.assertEqual(source_policy("from random import Random as R\nrng = R(42)"),
+                         ["explicit_noncryptographic_seed", "noncryptographic_random_import",
+                          "noncryptographic_random_instance"])
+
+    def test_instance_seed(self):
+        self.assertIn("explicit_noncryptographic_seed",
+                      source_policy("import random as r\nrng = r.Random()\nrng.seed(7)"))
+
+    def test_unseeded_constructor(self):
+        self.assertEqual(source_policy("from random import Random\nrng = Random()"),
+                         ["noncryptographic_random_import", "noncryptographic_random_instance"])
+
+    def test_system_random_instance(self):
+        self.assertEqual(source_policy("from random import SystemRandom as R\nrng = R()"), [])
+
     def test_fresh_process(self):
         result = fresh_process_check()
         self.assertEqual(result["status"], "pass")
