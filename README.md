@@ -1,5 +1,23 @@
 # Decrypto - Interactive Cryptography Workbench
 
+## Dual-use security disclaimer and misuse risk
+
+**This repository contains functional cryptographic analysis and key-reconstruction code, not just theoretical demonstrations.** A malicious operator could misuse existing functionality against vulnerable cryptographic material without the owner's consent.
+
+Potential consequences, conditional on the presence of an exploitable weakness or access to sensitive material, include:
+
+- **Disclosure:** unauthorised recovery of vulnerable RSA private-key material or exposure of protected data where the compromised key permits decryption.
+- **Alteration and impersonation:** forged signatures or impersonation where a compromised key is trusted for signing or authentication.
+- **Disruption:** computational resource consumption from repeated analysis, or operational interruption following key compromise and emergency revocation.
+- **Destruction:** downstream loss of data or availability if a separate compromise grants destructive privileges. The repository does not itself implement destructive operations.
+
+The workbench includes bounded analysis, weak-key checks, key reconstruction and local cryptographic exercises. Some legacy entry points can expose sensitive values in terminal output. Operator-declared authorisation and offline operation are not technical guarantees against misuse. Lab demonstrations are not evidence that a production system is vulnerable.
+
+**Capability boundary:** No verified general-purpose method for recovering securely generated RSA-2048, RSA-3072 or RSA-4096 private keys from public keys is demonstrated by this repository. A failed or timed-out analysis is inconclusive. No sector-wide compromise, successful unauthorised attack or real-world victim impact is claimed.
+
+Use only owned or explicitly authorised material. Do not publish recovered secrets or decrypted data. If a weakness is confirmed, notify the affected owner privately and coordinate remediation, including key rotation or revocation where appropriate. See [SECURITY.md](SECURITY.md) for reporting guidance.
+
+
 
 ## Interactive workbench
 
