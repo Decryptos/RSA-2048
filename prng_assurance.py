@@ -10,23 +10,59 @@ import secrets
 
 
 def source_policy(source: str) -> list[str]:
-    """Conservative source-level leads, not proof of insecure key generation."""
+    """Conservative source-level leads, not proof of insecure key generation.
+
+    Alias and instance tracking is syntactic, not full data-flow analysis.
+    """
     tree = ast.parse(source)
     modules = {"random"}
+    constructors = set()
+    seed_functions = set()
+    instances = set()
     findings = set()
-    for node in ast.walk(tree):
+    nodes = list(ast.walk(tree))
+    for node in nodes:
         if isinstance(node, ast.Import):
             for item in node.names:
                 if item.name == "random":
                     modules.add(item.asname or item.name)
                     findings.add("noncryptographic_random_import")
         elif isinstance(node, ast.ImportFrom) and node.module == "random":
-            if any(item.name not in {"SystemRandom"} for item in node.names):
-                findings.add("noncryptographic_random_import")
-    for node in ast.walk(tree):
-        if (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
-                and isinstance(node.func.value, ast.Name)
-                and node.func.value.id in modules and node.func.attr == "seed"):
+            for item in node.names:
+                if item.name != "SystemRandom":
+                    findings.add("noncryptographic_random_import")
+                if item.name == "Random":
+                    constructors.add(item.asname or item.name)
+                if item.name == "seed":
+                    seed_functions.add(item.asname or item.name)
+
+    def is_constructor(call):
+        if not isinstance(call, ast.Call):
+            return False
+        func = call.func
+        return (isinstance(func, ast.Name) and func.id in constructors
+                or isinstance(func, ast.Attribute)
+                and isinstance(func.value, ast.Name)
+                and func.value.id in modules and func.attr == "Random")
+
+    for node in nodes:
+        if isinstance(node, (ast.Assign, ast.AnnAssign)) and is_constructor(node.value):
+            targets = node.targets if isinstance(node, ast.Assign) else [node.target]
+            instances.update(target.id for target in targets if isinstance(target, ast.Name))
+        if is_constructor(node):
+            findings.add("noncryptographic_random_instance")
+            if node.args or node.keywords:
+                findings.add("explicit_noncryptographic_seed")
+
+    for node in nodes:
+        if not isinstance(node, ast.Call):
+            continue
+        func = node.func
+        if isinstance(func, ast.Name) and func.id in seed_functions:
+            findings.add("explicit_noncryptographic_seed")
+        elif (isinstance(func, ast.Attribute) and func.attr == "seed"
+              and isinstance(func.value, ast.Name)
+              and func.value.id in modules | instances):
             findings.add("explicit_noncryptographic_seed")
     return sorted(findings)
 
