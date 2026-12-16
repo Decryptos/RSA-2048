@@ -1,16 +1,17 @@
 # Decrypto - Interactive Cryptography Workbench
 
-#Support Decrypto — Independent Cybersecurity Research
+Support Decrypto — Independent Cybersecurity Research
 
-#I’m seeking voluntary donations to support my cybersecurity education, independent research and open-source development.
+I’m seeking voluntary donations to support my cybersecurity education, independent research and open-source development.
 
-#All contributions are appreciated, regardless of size.
+All contributions are appreciated, regardless of size.
 
-#Monero (XMR) donation address:
+Monero (XMR) donation address:
 
 83hGas5eucvPevja4ZPpnd75iqnj1GivYeJSLjdGpAPMA41VF9YnkrDBo6U1vJvnCgV6TF2bdwvfXTNqg9RAaSCjFmoMkyF
 
-#Thank you for supporting my journey.
+Thank you for supporting my journey.
+
 ## Dual-use security disclaimer and misuse risk
 
 **This repository contains functional cryptographic analysis and key-reconstruction code, not just theoretical demonstrations.** A malicious operator could misuse existing functionality against vulnerable cryptographic material without the owner's consent.
