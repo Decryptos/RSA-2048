@@ -616,9 +616,15 @@ def factor(n, seconds=10.0, max_bits=2056, pm1_bound=10000,
 
     """
 
+    if isinstance(n, bool) or not isinstance(n, int):
+        raise ValueError("Input must be a decimal integer")
+
     if n == 0:
 
         raise ValueError("Zero has no finite prime factorisation")
+
+    if isinstance(seconds, bool) or not isinstance(seconds, (int, float)):
+        raise ValueError("Time budget must be a finite number")
 
     if not math.isfinite(seconds) or seconds <= 0:
 

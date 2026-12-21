@@ -34,6 +34,14 @@ class Synthetic2048BitBoundaryTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             main.factor(number, seconds=2, max_bits=2047)
 
+    def test_rejects_non_integer_input_and_boolean_budget(self):
+        with self.assertRaisesRegex(ValueError, "decimal integer"):
+            main.factor(3233.0)
+        with self.assertRaisesRegex(ValueError, "decimal integer"):
+            main.factor(True)
+        with self.assertRaisesRegex(ValueError, "finite number"):
+            main.factor(3233, seconds=True)
+
 
 class FactorFindingMethodTests(unittest.TestCase):
     def test_later_method_runs_when_fermat_slice_expires(self):

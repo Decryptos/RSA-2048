@@ -21,7 +21,9 @@ def wiener(n, e, *, deadline=None):
 
     Returns factors only after exact product verification. A miss is inconclusive.
     """
-    if not isinstance(n, int) or not isinstance(e, int) or n < 4 or not 1 < e < n:
+    if (isinstance(n, bool) or not isinstance(n, int)
+            or isinstance(e, bool) or not isinstance(e, int)
+            or n < 4 or not 1 < e < n):
         raise ValueError("Require n >= 4 and 1 < e < n")
     numerator, denominator = e, n
     h0, h1, k0, k1 = 0, 1, 1, 0
@@ -41,6 +43,9 @@ def wiener(n, e, *, deadline=None):
 
 
 def shared_factor(n, peer_n):
+    if (isinstance(n, bool) or not isinstance(n, int)
+            or isinstance(peer_n, bool) or not isinstance(peer_n, int)):
+        raise ValueError("Moduli must be integers")
     if n < 4 or peer_n < 4:
         raise ValueError("Moduli must be >= 4")
     divisor = math.gcd(n, peer_n)
@@ -73,6 +78,14 @@ def roca_fingerprint(n):
 def recover(n, e, seconds=5, peer_n=None):
     from factor_engine import load_engine
     engine = load_engine()
+    if (isinstance(n, bool) or not isinstance(n, int)
+            or isinstance(e, bool) or not isinstance(e, int)):
+        raise ValueError("RSA modulus and exponent must be integers")
+    if peer_n is not None and (
+            isinstance(peer_n, bool) or not isinstance(peer_n, int)):
+        raise ValueError("Peer modulus must be an integer")
+    if isinstance(seconds, bool) or not isinstance(seconds, (int, float)):
+        raise ValueError("Require <=8192-bit n, 1 < e < n and 0 < seconds <= 60")
     if n.bit_length() > 8192 or not 1 < e < n or not math.isfinite(seconds) or not 0 < seconds <= 60:
         raise ValueError("Require <=8192-bit n, 1 < e < n and 0 < seconds <= 60")
     deadline = time.monotonic() + seconds
@@ -116,7 +129,8 @@ def _recover(n, e, deadline, peer_n, engine, attempts):
     p, q = sorted(parts, reverse=True)
     lam = math.lcm(p - 1, q - 1)
     if math.gcd(e, lam) != 1:
-        raise ValueError("Exponent is not invertible for these factors")
+        return {"status": "inconclusive", "method": method,
+                "reason": "public exponent is not invertible for the recovered factors"}
     d = pow(e, -1, lam)
     # Validate public/private operation on several representatives.
     if not all(pow(pow(m, e, n), d, n) == m for m in (0, 1, 2, n - 1)):
