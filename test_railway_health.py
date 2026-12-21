@@ -5,7 +5,7 @@ import unittest
 from http.server import HTTPServer
 from unittest.mock import patch
 from urllib.error import HTTPError
-from urllib.request import urlopen
+from urllib.request import Request, urlopen
 
 import railway_health
 
@@ -46,6 +46,12 @@ class CloudRuntimeTests(unittest.TestCase):
                 self.assertEqual(json.loads(res.read()), {"status": "ok"})
             with self.assertRaises(HTTPError) as result:
                 urlopen(root + "/factor?modulus=3233", timeout=5)
+            self.assertEqual(result.exception.code, 404)
+            with urlopen(Request(root + "/healthz", method="HEAD"), timeout=5) as res:
+                self.assertEqual(res.status, 200)
+                self.assertEqual(res.headers["Cache-Control"], "no-store")
+            with self.assertRaises(HTTPError) as result:
+                urlopen(Request(root + "/factor", method="HEAD"), timeout=5)
             self.assertEqual(result.exception.code, 404)
         finally:
             server.shutdown()

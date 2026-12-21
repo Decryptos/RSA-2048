@@ -91,3 +91,17 @@ class RecoveryTests(unittest.TestCase):
                 recover(3233, 17, seconds)
         with self.assertRaises(ValueError):
             wiener(3233, 1)
+
+    def test_rejects_boolean_and_fractional_moduli(self):
+        with self.assertRaises(ValueError):
+            recover(True, 17)
+        with self.assertRaises(ValueError):
+            recover(3233.0, 17)
+        with self.assertRaises(ValueError):
+            shared_factor(3233, True)
+
+    def test_non_invertible_recovered_exponent_is_inconclusive(self):
+        result = recover(3233, 3, seconds=1, peer_n=61 * 71)
+        self.assertEqual(result["status"], "inconclusive")
+        self.assertEqual(result["reason"],
+                         "public exponent is not invertible for the recovered factors")
