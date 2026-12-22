@@ -1,4 +1,6 @@
 """Local RSA key/certificate parsing and genuine OAEP-SHA256 decryption."""
+import math
+
 from cryptography import x509
 from cryptography.exceptions import UnsupportedAlgorithm
 from cryptography.hazmat.primitives import hashes, serialization
@@ -35,9 +37,36 @@ def decrypt_oaep(key, ciphertext):
 def recovered_key(result):
     if result.get("status") != "recovered":
         raise ValueError("No verified recovered key available")
-    p, q, d, n, e = (result[k] for k in ("p", "q", "d", "n", "e"))
-    return rsa.RSAPrivateNumbers(p, q, d, d % (p - 1), d % (q - 1),
-                                 pow(q, -1, p), rsa.RSAPublicNumbers(e, n)).private_key()
+    try:
+        p, q, d, n, e = (result[k] for k in ("p", "q", "d", "n", "e"))
+    except (KeyError, TypeError):
+        raise ValueError("Incomplete recovered RSA key") from None
+    values = (p, q, d, n, e)
+    if any(isinstance(value, bool) or not isinstance(value, int) for value in values):
+        raise ValueError("Recovered RSA key values must be integers")
+    if p <= 1 or q <= 1 or p == q or p * q != n or n < 4:
+        raise ValueError("Recovered RSA factors failed product and distinctness verification")
+    lam = math.lcm(p - 1, q - 1)
+    if not 1 < e < n or math.gcd(e, lam) != 1:
+        raise ValueError("Recovered RSA public exponent is not valid")
+    if d <= 0:
+        raise ValueError("Recovered RSA private exponent is not positive")
+    canonical_d = pow(e, -1, lam)
+    if (e * d - 1) % lam != 0:
+        raise ValueError("Recovered RSA private exponent failed inverse verification")
+    if not all(pow(pow(message, e, n), canonical_d, n) == message
+               for message in (0, 1, 2, n - 1)):
+        raise ValueError("Recovered RSA key failed round-trip verification")
+    try:
+        return rsa.RSAPrivateNumbers(
+            p, q, canonical_d,
+            canonical_d % (p - 1),
+            canonical_d % (q - 1),
+            pow(q, -1, p),
+            rsa.RSAPublicNumbers(e, n),
+        ).private_key()
+    except (TypeError, ValueError) as exc:
+        raise ValueError("Recovered RSA key failed private-key validation") from exc
 
 
 def known_key_demo():
