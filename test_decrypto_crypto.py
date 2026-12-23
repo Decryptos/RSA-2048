@@ -44,6 +44,21 @@ class CryptoTests(unittest.TestCase):
         ciphertext = self.key.public_key().encrypt(b"recovered key path", oaep())
         self.assertEqual(decrypt_oaep(recovered_key(result), ciphertext), b"recovered key path")
 
+    def test_recovered_private_key_rejects_invalid_exponent_and_factors(self):
+        private = self.key.private_numbers()
+        public = private.public_numbers
+        base = dict(status="recovered", p=private.p, q=private.q,
+                    d=private.d, n=public.n, e=public.e)
+        for changes in (
+            {"d": private.d + 1},
+            {"p": private.p + 2, "q": private.q},
+            {"n": public.n + 2},
+            {"e": True},
+        ):
+            with self.subTest(changes=changes):
+                with self.assertRaises(ValueError):
+                    recovered_key({**base, **changes})
+
     def test_rejects_invalid_and_non_rsa_keys(self):
         for blob in (b"invalid", b"", b"-----BEGIN PUBLIC KEY-----\ninvalid\n-----END PUBLIC KEY-----", b"\x30\x03\x01"):
             with self.subTest(length=len(blob)), self.assertRaises(ValueError):
